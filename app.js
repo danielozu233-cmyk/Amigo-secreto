@@ -205,7 +205,7 @@ function renderInbox() {
   const letters = [...(getMyRecord()?.messages || [])].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
   $('inboxCount').textContent = String(letters.length);
   $('inboxButton').setAttribute('aria-label', `Mis cartas: ${letters.length} ${letters.length === 1 ? 'mensaje' : 'mensajes'}`);
-  $('letterInbox').innerHTML = letters.length ? letters.map(letter => `<article class="received-letter"><span>✦ DE ${escapeHtml(letter.fromName || 'Un compañero')}</span><p>${escapeHtml(letter.text)}</p><small>${escapeHtml(letter.createdAt ? new Intl.DateTimeFormat('es-GT', { timeZone: 'America/Guatemala', dateStyle: 'medium' }).format(new Date(letter.createdAt)) : '')}</small></article>`).join('') : '<p class="letter-empty">Aún no te han dejado cartas.</p>';
+  $('letterInbox').innerHTML = letters.length ? letters.map(letter => `<article class="received-letter"><span>✦ UNA CARTA PARA TI</span><p>${escapeHtml(letter.text)}</p><small>${escapeHtml(letter.createdAt ? new Intl.DateTimeFormat('es-GT', { timeZone: 'America/Guatemala', dateStyle: 'medium' }).format(new Date(letter.createdAt)) : '')}</small></article>`).join('') : '<p class="letter-empty">Aún no te han dejado cartas.</p>';
 }
 function renderComposer(record) {
   let host = $('letterComposer');
