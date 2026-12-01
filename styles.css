@@ -264,3 +264,32 @@ html{scrollbar-gutter:stable}
 @media(max-width:560px){.motion-choice{font-size:11px;padding:8px 10px}.preview-stage{height:305px}.preview-card{width:min(250px,100%)}}
 @media(prefers-reduced-motion:reduce){.card-envelope-wrap .envelope.motion-float,.card-envelope-wrap .envelope.motion-sway,.card-envelope-wrap .envelope.motion-wiggle,.card-envelope-wrap .envelope.motion-spin,.card-envelope-wrap .envelope.motion-bounce{animation:none!important}}
 
+/* El código recupera el mismo sobre en cualquier navegador. */
+.access-backdrop{position:fixed;inset:0;z-index:35;display:grid;place-items:center;padding:18px;background:#170c2bdb;backdrop-filter:blur(14px);overflow-y:auto;animation:accessBackdropIn .3s ease-out both}
+.access-dialog{width:min(460px,100%);max-height:calc(100dvh - 36px);overflow-y:auto;position:relative;padding:46px 39px 38px;border:7px solid #f9ded0;border-radius:24px;background:radial-gradient(circle at 95% 0,#ffe9e9 0,transparent 42%),#fffaf2;box-shadow:0 35px 90px #06020dbb;outline:none;text-align:center;animation:accessDialogIn .55s cubic-bezier(.16,1,.3,1) both}
+.access-dialog:before{content:"";position:absolute;inset:11px;border:1px dashed #ddbfc0;border-radius:11px;pointer-events:none}
+.access-close{position:absolute;z-index:2;top:13px;right:15px;width:34px;height:34px;border:0;border-radius:50%;background:#f6ddd8;color:#8d536e;font-size:25px;line-height:1;transition:transform .2s,background .2s}
+.access-close:hover{transform:rotate(90deg);background:#f1cbc9}
+.access-spark{position:absolute;left:33px;top:28px;font-size:31px;color:#e59a83;animation:arrivalTwinkle 2.4s ease-in-out infinite alternate}
+.access-icon{width:75px;height:75px;margin:0 auto 18px;display:grid;place-items:center;border-radius:21px;background:linear-gradient(150deg,#f7bfd0,#e98da8);box-shadow:0 8px 0 #c26c91,0 16px 25px #7e3d6942;font-size:37px;transform:rotate(-8deg);animation:accessIconFloat 3.2s ease-in-out infinite}
+.access-kicker{display:block;font-size:11px;font-weight:800;letter-spacing:.18em;color:#b96681}
+.access-dialog h2{font-family:Fraunces,Georgia,serif;font-size:clamp(29px,4vw,38px);line-height:1.12;letter-spacing:-.04em;margin:9px 0 12px;color:#35213b}
+.access-dialog p{font-size:15px;line-height:1.5;color:#735e6e;margin:0 0 22px}
+.access-dialog form{padding:0}
+.access-dialog label{display:block;margin-bottom:9px;text-align:left;font-size:11px;font-weight:800;letter-spacing:.15em;color:#9b657a}
+.access-dialog input{width:100%;height:67px;border:2px solid #ead1cf;border-radius:13px;background:#fff;color:#3a2344;text-align:center;font-family:'DM Sans',sans-serif;font-size:31px;font-weight:800;letter-spacing:.3em;font-variant-numeric:tabular-nums;outline:none;transition:border-color .2s,box-shadow .2s}
+.access-dialog input:focus{border-color:#d47d9a;box-shadow:0 0 0 4px #e99db638}
+.access-dialog input::placeholder{color:#d7bdc3}
+.access-primary{width:100%;margin-top:18px;border:0;border-radius:11px;padding:15px 18px;background:#eb706c;color:#fff;display:flex;justify-content:center;align-items:center;gap:12px;font-size:15px;font-weight:800;box-shadow:0 6px 0 #b6506c,0 13px 22px #813c633d;transition:transform .2s,box-shadow .2s}
+.access-primary:hover{transform:translateY(-3px);box-shadow:0 9px 0 #b6506c,0 17px 25px #813c633d}
+.access-primary:active{transform:translateY(3px);box-shadow:0 3px 0 #b6506c}
+.access-primary:disabled{opacity:.65;cursor:wait;transform:none}
+.access-dialog .access-error{margin:10px 0 0;color:#ae404b;font-size:13px;font-weight:700;text-align:left}
+.access-code{padding:17px 12px;border:2px dashed #dba8b5;border-radius:14px;background:#fff0e9;color:#4b284e;font-size:clamp(32px,7vw,44px);font-weight:800;letter-spacing:.2em;font-variant-numeric:tabular-nums;user-select:all;box-shadow:inset 0 4px 12px #b6678520}
+.access-dialog .access-status{min-height:20px;margin:17px 0 0;font-size:13px;color:#985674;font-weight:700}
+@keyframes accessBackdropIn{from{opacity:0}to{opacity:1}}
+@keyframes accessDialogIn{from{opacity:0;transform:translateY(35px) scale(.9)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes accessIconFloat{50%{transform:translateY(-7px) rotate(5deg)}}
+@media(max-width:560px){.access-dialog{padding:40px 22px 30px}.access-dialog input{font-size:28px}.access-code{letter-spacing:.14em}}
+@media(prefers-reduced-motion:reduce){.access-backdrop,.access-dialog,.access-icon,.access-spark{animation:none!important}}
+

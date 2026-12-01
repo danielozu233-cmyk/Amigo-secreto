@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
 import { getAnalytics, isSupported as analyticsSupported } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-analytics.js';
-import { getFirestore, collection, doc, getDoc, onSnapshot, setDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+import { getFirestore, collection, doc, getDoc, getDocs, query, where, onSnapshot, setDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
 
 // Configuración proporcionada para esta actividad. Firestore usa la colección "participants".
 const firebaseConfig = {
@@ -77,6 +77,8 @@ const ratings = [
 ];
 let style = { color: 'pink', emoji: '💌', pattern: 'stars', finish: 'gold', charm: 'none', motion: 'float' };
 let myId = localStorage.getItem(storageKey);
+let myCode = null;
+let codePromise = null;
 let records = [];
 let unsubscribe = null;
 let modalReturnFocus = null;
@@ -129,7 +131,7 @@ function syncWeekPanelVisibility() {
   $('weekToggleButton').setAttribute('aria-expanded', String(open));
   $('weekToggleButton').classList.toggle('active', open);
   $('weekBackdrop').hidden = !open;
-  document.body.style.overflow = open || !$('modalBackdrop').hidden ? 'hidden' : '';
+  document.body.style.overflow = open || !$('modalBackdrop').hidden || !$('accessBackdrop').hidden ? 'hidden' : '';
 }
 function closeWeekPanel() {
   if (!weekPanelOpen) return;
@@ -142,6 +144,7 @@ function showView(name) {
   $('registrationView').hidden = name !== 'registration';
   $('galleryView').hidden = name !== 'gallery';
   $('editButton').hidden = !myId || name === 'registration';
+  $('accessButton').innerHTML = myId ? 'Mi código <span aria-hidden="true">⌗</span>' : 'Ingresar con código <span aria-hidden="true">⌗</span>';
   syncWeekPanelVisibility();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -158,6 +161,8 @@ function listenForEnvelopes() {
   unsubscribe = onSnapshot(participants, snapshot => {
     records = snapshot.docs.map(item => ({ id: item.id, ...item.data() }));
     records.sort((a,b) => fullName(a).localeCompare(fullName(b), 'es'));
+    const mine = records.find(item => item.id === myId);
+    if (mine?.accessCode) myCode = String(mine.accessCode);
     $('connectionNotice').hidden = true;
     renderGallery();
     renderWeekPanel();
@@ -312,12 +317,76 @@ function fillForm(record) {
   renderChoices();
   $('submitButton').querySelector('span').textContent = 'Actualizar mi sobre';
 }
+async function generateUniqueCode() {
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    const random = new Uint32Array(1);
+    crypto.getRandomValues(random);
+    const code = String(100000 + (random[0] % 900000));
+    const existing = await getDocs(query(participants, where('accessCode', '==', code)));
+    if (existing.empty) return code;
+  }
+  throw new Error('No se pudo generar un código único.');
+}
+async function ensureMyCode() {
+  if (myCode) return myCode;
+  if (codePromise) return codePromise;
+  codePromise = (async () => {
+    if (!myId) throw new Error('Aún no tienes un sobre.');
+    const reference = doc(db, 'participants', myId);
+    const saved = await getDoc(reference);
+    if (!saved.exists()) throw new Error('No encontramos tu sobre.');
+    if (saved.data().accessCode) return String(saved.data().accessCode);
+    const code = await generateUniqueCode();
+    await updateDoc(reference, { accessCode: code });
+    return code;
+  })();
+  try { myCode = await codePromise; return myCode; }
+  finally { codePromise = null; }
+}
+function closeAccessDialog(restoreFocus = true) {
+  if ($('accessBackdrop').hidden) return;
+  $('accessBackdrop').hidden = true;
+  document.body.style.overflow = '';
+  if (restoreFocus) $('accessButton').focus();
+}
+function openAccessDialog() {
+  const own = Boolean(myId);
+  $('accessEntryView').hidden = own;
+  $('accessOwnView').hidden = !own;
+  $('accessDialog').setAttribute('aria-labelledby', own ? 'accessOwnTitle' : 'accessTitle');
+  $('accessError').hidden = true;
+  $('accessError').textContent = '';
+  $('accessStatus').textContent = '';
+  $('accessCodeInput').value = '';
+  $('accessBackdrop').hidden = false;
+  document.body.style.overflow = 'hidden';
+  if (own) {
+    $('myAccessCode').textContent = myCode || '••••••';
+    $('copyCodeButton').disabled = !myCode;
+    if (!myCode) {
+      $('accessStatus').textContent = 'Preparando tu código...';
+      ensureMyCode().then(code => {
+        $('myAccessCode').textContent = code;
+        $('copyCodeButton').disabled = false;
+        $('accessStatus').textContent = '';
+      }).catch(() => { $('accessStatus').textContent = 'No se pudo cargar el código. Cierra y vuelve a intentar.'; });
+    }
+    requestAnimationFrame(() => $('accessDialog').focus());
+  } else requestAnimationFrame(() => $('accessCodeInput').focus());
+}
 async function initialize() {
   renderChoices();
   if (myId) {
     try {
       const saved = await getDoc(doc(db, 'participants', myId));
-      if (saved.exists()) { fillForm(saved.data()); showView('gallery'); listenForEnvelopes(); return; }
+      if (saved.exists()) {
+        myCode = saved.data().accessCode ? String(saved.data().accessCode) : null;
+        fillForm(saved.data());
+        showView('gallery');
+        listenForEnvelopes();
+        if (!myCode) ensureMyCode().catch(() => {});
+        return;
+      }
       localStorage.removeItem(storageKey); myId = null;
     } catch { /* El formulario permite reintentar después de actualizar las reglas. */ }
   }
@@ -334,15 +403,19 @@ $('registrationForm').addEventListener('submit', async event => {
   button.disabled = true;
   button.querySelector('span').textContent = 'Guardando tu sobre...';
   try {
+    const isNew = !myId;
     const reference = myId ? doc(db, 'participants', myId) : doc(participants);
-    await setDoc(reference, { ...data, ...style, updatedAt: serverTimestamp(), ...(!myId ? { createdAt: serverTimestamp() } : {}) }, { merge: true });
+    const code = myCode || await generateUniqueCode();
+    await setDoc(reference, { ...data, ...style, accessCode: code, updatedAt: serverTimestamp(), ...(isNew ? { createdAt: serverTimestamp() } : {}) }, { merge: true });
     myId = reference.id;
+    myCode = code;
     localStorage.setItem(storageKey, myId);
     button.querySelector('span').textContent = 'Actualizar mi sobre';
     await playSaveAnimation({ ...data, ...style });
     showView('gallery');
     renderWeekPanel();
     listenForEnvelopes();
+    if (isNew) openAccessDialog();
   } catch (error) {
     showError(error?.code === 'permission-denied' ? 'Firestore aún bloquea el acceso. Publica las reglas que te compartimos y vuelve a intentar.' : 'No pudimos guardar tu sobre. Comprueba tu conexión e inténtalo de nuevo.');
     button.querySelector('span').textContent = myId ? 'Actualizar mi sobre' : 'Guardar mi sobre';
@@ -355,6 +428,44 @@ $('patternOptions').addEventListener('click', event => { const button = event.ta
 $('finishOptions').addEventListener('click', event => { const button = event.target.closest('[data-finish]'); if (button) { style.finish = button.dataset.finish; renderChoices(); } });
 $('charmOptions').addEventListener('click', event => { const button = event.target.closest('[data-charm]'); if (button) { style.charm = button.dataset.charm; renderChoices(); } });
 $('motionOptions').addEventListener('click', event => { const button = event.target.closest('[data-motion]'); if (button) { style.motion = button.dataset.motion; renderChoices(); } });
+$('accessButton').addEventListener('click', openAccessDialog);
+$('accessCloseButton').addEventListener('click', () => closeAccessDialog());
+$('accessBackdrop').addEventListener('click', event => { if (event.target === $('accessBackdrop')) closeAccessDialog(); });
+$('accessCodeInput').addEventListener('input', event => { event.target.value = event.target.value.replace(/\D/g, '').slice(0, 6); });
+$('accessForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  const code = $('accessCodeInput').value.trim();
+  const error = $('accessError');
+  if (!/^\d{6}$/.test(code)) { error.textContent = 'Escribe los 6 dígitos de tu código.'; error.hidden = false; $('accessCodeInput').focus(); return; }
+  error.hidden = true;
+  const button = $('accessSubmitButton');
+  button.disabled = true;
+  button.innerHTML = 'Buscando tu sobre... <span aria-hidden="true">✦</span>';
+  try {
+    const matches = await getDocs(query(participants, where('accessCode', '==', code)));
+    if (matches.empty) { error.textContent = 'No encontramos un sobre con ese código.'; error.hidden = false; return; }
+    if (matches.size !== 1) { error.textContent = 'Hay más de un sobre con ese código. Avísale a quien organizó la actividad.'; error.hidden = false; return; }
+    const saved = matches.docs[0];
+    myId = saved.id;
+    myCode = code;
+    localStorage.setItem(storageKey, myId);
+    fillForm(saved.data());
+    closeAccessDialog(false);
+    showView('gallery');
+    listenForEnvelopes();
+  } catch {
+    error.textContent = 'No pudimos buscar tu sobre. Comprueba tu conexión e inténtalo de nuevo.';
+    error.hidden = false;
+  } finally {
+    button.disabled = false;
+    button.innerHTML = 'Abrir mi sobre <span aria-hidden="true">✦</span>';
+  }
+});
+$('copyCodeButton').addEventListener('click', async () => {
+  if (!myCode) return;
+  try { await navigator.clipboard.writeText(myCode); $('accessStatus').textContent = '¡Código copiado!'; }
+  catch { $('accessStatus').textContent = 'Selecciona y copia el código que aparece arriba.'; }
+});
 $('daySelector').addEventListener('click', event => { const button = event.target.closest('[data-day]'); if (!button || button.dataset.day === activeDay) return; rememberFeedbackDraft(); activeDay = button.dataset.day; $('feedbackStatus').textContent = ''; renderWeekPanel(); });
 $('ratingOptions').addEventListener('click', event => { const button = event.target.closest('[data-rating]'); if (!button) return; selectedRating = Number(button.dataset.rating); rememberFeedbackDraft(); renderRatingChoices(); $('ratingOptions').querySelector(`[data-rating="${selectedRating}"]`)?.focus(); });
 $('feedbackComment').addEventListener('input', rememberFeedbackDraft);
@@ -377,7 +488,8 @@ $('timelineToggle').addEventListener('click', () => {
 });
 $('modalBackdrop').addEventListener('click', event => { if (event.target === $('modalBackdrop')) closeEnvelope(); });
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && weekPanelOpen) closeWeekPanel();
+  if (event.key === 'Escape' && !$('accessBackdrop').hidden) closeAccessDialog();
+  else if (event.key === 'Escape' && weekPanelOpen) closeWeekPanel();
   else if (event.key === 'Escape' && !$('modalBackdrop').hidden) closeEnvelope();
 });
 let observedDate = todayInGuatemala();
