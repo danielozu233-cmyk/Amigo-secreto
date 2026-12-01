@@ -4,10 +4,10 @@
   <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#1a102d">
   <meta name="description" content="Crea tu sobre y descubre los deseos de tu amigo secreto.">
   <title>Amigo Secreto</title>
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=10">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=11">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=10">
+  <link rel="stylesheet" href="./styles.css?v=11">
 </head>
 <body>
   <div class="arrival-overlay" id="arrivalOverlay" role="status" aria-live="polite" aria-label="Buscando los regalos de tus compañeros">
@@ -35,7 +35,7 @@
   </script>
   <div class="ambient ambient-one" aria-hidden="true"></div><div class="ambient ambient-two" aria-hidden="true"></div>
   <div class="spark-field" aria-hidden="true"><span>✦</span><span>✳</span><span>✦</span><span>✧</span><span>✳</span><span>✦</span></div>
-  <header class="site-header"><button class="brand" id="brandButton" type="button" aria-label="Inicio de Amigo Secreto"><span class="brand-mark">✉<i>✦</i></span><span><strong>Amigo Secreto</strong></span></button><div class="header-right"><button class="header-link" type="button" id="accessButton" aria-haspopup="dialog">Ingresar con código <span aria-hidden="true">⌗</span></button><button class="header-link" type="button" id="weekToggleButton" aria-expanded="false" aria-controls="weekPanel" hidden>Mi semana <span aria-hidden="true">♡</span></button><button class="header-link" type="button" id="editButton" hidden>Editar mi sobre <span aria-hidden="true">✎</span></button></div></header>
+  <header class="site-header"><button class="brand" id="brandButton" type="button" aria-label="Inicio de Amigo Secreto"><span class="brand-mark">✉<i>✦</i></span><span><strong>Amigo Secreto</strong></span></button><div class="header-right"><button class="header-link inbox-button" type="button" id="inboxButton" hidden>💌 Mis cartas <span id="inboxCount">0</span></button><button class="header-link" type="button" id="accessButton" aria-haspopup="dialog">Ingresar con código <span aria-hidden="true">⌗</span></button><button class="header-link" type="button" id="weekToggleButton" aria-expanded="false" aria-controls="weekPanel" hidden>Mi semana <span aria-hidden="true">♡</span></button><button class="header-link" type="button" id="editButton" hidden>Editar mi sobre <span aria-hidden="true">✎</span></button></div></header>
   <main>
     <section class="registration view" id="registrationView" aria-labelledby="welcomeTitle">
       <div class="registration-copy">
@@ -54,7 +54,7 @@
         </form></div>
     </section>
     <section class="gallery view" id="galleryView" aria-labelledby="galleryTitle" hidden>
-      <div class="gallery-hero"><div class="gallery-heading"><div class="eyebrow"><span class="eyebrow-line"></span> TODOS LOS SOBRES</div><h1 id="galleryTitle">Abre un <em>sobre.</em></h1></div><div class="hero-art" aria-hidden="true"><div class="hero-art-glow"></div><div class="hero-note">✦</div><div class="hero-art-envelope envelope pattern-confetti" style="--envelope-color:#ad97d8;--envelope-light:#d4c6ee;--envelope-dark:#927dbb"><span class="envelope-fold"></span><span class="envelope-side"></span><span class="envelope-side right"></span><span class="envelope-texture"></span><span class="seal">🌟</span></div><span class="hero-spark hero-spark-one">✦</span><span class="hero-spark hero-spark-two">✳</span><span class="hero-spark hero-spark-three">✧</span></div></div>
+      <div class="gallery-hero"><div class="gallery-heading"><div class="eyebrow"><span class="eyebrow-line"></span> TODOS LOS SOBRES</div><h1 id="galleryTitle">Abre un <em>sobre.</em></h1><div class="countdown" id="countdown" role="status"></div></div><div class="hero-art" aria-hidden="true"><div class="hero-art-glow"></div><div class="hero-note">✦</div><div class="hero-art-envelope envelope pattern-confetti" style="--envelope-color:#ad97d8;--envelope-light:#d4c6ee;--envelope-dark:#927dbb"><span class="envelope-fold"></span><span class="envelope-side"></span><span class="envelope-side right"></span><span class="envelope-texture"></span><span class="seal">🌟</span></div><span class="hero-spark hero-spark-one">✦</span><span class="hero-spark hero-spark-two">✳</span><span class="hero-spark hero-spark-three">✧</span></div></div>
       <div class="gallery-content">
         <div class="gallery-toolbar"><div><span class="section-kicker">SOBRES PUBLICADOS</span><h2>Elige un sobre</h2><span class="count-label" id="countLabel">Cargando sobres...</span></div></div>
         <div id="connectionNotice" class="connection-notice" role="status" hidden><span>✳</span><div><strong>No se pudo conectar con Firestore</strong><p>Revisa las reglas de Firebase y vuelve a intentar.</p></div><button type="button" id="retryButton">Reintentar</button></div>
@@ -99,6 +99,7 @@
   </div>
   <footer class="site-footer"><span>✳ Amigo Secreto</span><span class="footer-credit">Creado por NOZUNA en el 2026 para el Amigo Secreto</span></footer>
   <div class="modal-backdrop" id="modalBackdrop" hidden><div class="opening-stage" id="openingStage" aria-hidden="true"><div class="opening-aura"></div><div class="opening-orbit"></div><span class="opening-spark opening-spark-one">✦</span><span class="opening-spark opening-spark-two">✧</span><span class="opening-spark opening-spark-three">✳</span><div class="opening-envelope-shell"><div class="opening-letter">✦</div><div id="openingEnvelope"></div></div></div><div class="modal" role="dialog" aria-modal="true" aria-label="Contenido del sobre" tabindex="-1" id="revealModal"><button class="modal-close" id="closeModal" type="button" aria-label="Cerrar sobre">×</button><div class="modal-sparkles" aria-hidden="true">✦ ✳ ✧ ✦ ✳</div><div class="modal-envelope-wrap" id="modalEnvelopeWrap"></div><div class="wish-card"><div class="wish-kicker">DENTRO DEL SOBRE ✦</div><h2>Sus ideas de regalo</h2><div class="wish-section"><span class="wish-icon">✨</span><div><h3>Los detalles diarios</h3><p id="modalDailyLikes"></p></div></div><div class="wish-section"><span class="wish-icon">🎁</span><div><h3>El regalo final</h3><p id="modalFinalGift"></p></div></div><div class="feedback-timeline"><button class="timeline-toggle" id="timelineToggle" type="button" aria-expanded="false" aria-controls="modalFeedback"><span>Así vivió cada regalo</span><span class="timeline-chevron" aria-hidden="true">⌄</span></button><div id="modalFeedback" hidden></div></div></div></div></div>
+  <div class="letter-backdrop" id="letterBackdrop" hidden><section class="letter-dialog" role="dialog" aria-modal="true" aria-labelledby="letterTitle" tabindex="-1" id="letterDialog"><button type="button" class="letter-close" id="letterClose" aria-label="Cerrar">×</button><div class="letter-art">💌</div><h2 id="letterTitle">Mis cartas</h2><div id="letterInbox" class="letter-inbox"></div></section></div>
   <div class="save-overlay" id="saveOverlay" hidden role="status" aria-live="polite"><div class="save-theatre" aria-hidden="true"><div class="save-aura"></div><span class="save-star save-star-one">✦</span><span class="save-star save-star-two">✧</span><span class="save-star save-star-three">✳</span><div class="save-paper">✧</div><div class="save-envelope" id="saveEnvelope"></div><div class="save-flash"></div></div><p class="save-caption" id="saveCaption">¡Sobre guardado!</p></div>
-  <script type="module" src="./app.js?v=10"></script>
+  <script type="module" src="./app.js?v=11"></script>
 </body></html>

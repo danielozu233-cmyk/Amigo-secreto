@@ -1,6 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
 import { getAnalytics, isSupported as analyticsSupported } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-analytics.js';
-import { getFirestore, collection, doc, getDoc, getDocs, query, where, onSnapshot, setDoc, updateDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
+import { getFirestore, collection, doc, getDoc, getDocs, query, where, onSnapshot, setDoc, updateDoc, arrayUnion, serverTimestamp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
 
 // Configuración proporcionada para esta actividad. Firestore usa la colección "participants".
 const firebaseConfig = {
@@ -131,7 +131,7 @@ function syncWeekPanelVisibility() {
   $('weekToggleButton').setAttribute('aria-expanded', String(open));
   $('weekToggleButton').classList.toggle('active', open);
   $('weekBackdrop').hidden = !open;
-  document.body.style.overflow = open || !$('modalBackdrop').hidden || !$('accessBackdrop').hidden ? 'hidden' : '';
+  document.body.style.overflow = open || !$('modalBackdrop').hidden || !$('accessBackdrop').hidden || !$('letterBackdrop').hidden ? 'hidden' : '';
 }
 function closeWeekPanel() {
   if (!weekPanelOpen) return;
@@ -144,6 +144,7 @@ function showView(name) {
   $('registrationView').hidden = name !== 'registration';
   $('galleryView').hidden = name !== 'gallery';
   $('editButton').hidden = !myId || name === 'registration';
+  $('inboxButton').hidden = !myId || name !== 'gallery';
   $('accessButton').innerHTML = myId ? 'Mi código <span aria-hidden="true">⌗</span>' : 'Ingresar con código <span aria-hidden="true">⌗</span>';
   syncWeekPanelVisibility();
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -163,6 +164,7 @@ function listenForEnvelopes() {
     records.sort((a,b) => fullName(a).localeCompare(fullName(b), 'es'));
     const mine = records.find(item => item.id === myId);
     if (mine?.accessCode) myCode = String(mine.accessCode);
+    renderInbox();
     $('connectionNotice').hidden = true;
     renderGallery();
     renderWeekPanel();
@@ -199,6 +201,43 @@ function renderModalFeedback(record) {
     return `<div class="timeline-day ${rating ? 'has-rating' : ''} ${day.key === 'friday' ? 'final-day' : ''}"><div class="timeline-day-top"><span class="timeline-day-icon">${day.icon}</span><strong>${day.label}</strong><span class="timeline-rating">${rating ? `${rating.emoji} ${rating.label}` : 'Pendiente'}</span></div>${feedback?.comment ? `<p>${escapeHtml(feedback.comment)}</p>` : ''}</div>`;
   }).join('');
 }
+function renderInbox() {
+  const letters = [...(getMyRecord()?.messages || [])].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  $('inboxCount').textContent = String(letters.length);
+  $('inboxButton').setAttribute('aria-label', `Mis cartas: ${letters.length} ${letters.length === 1 ? 'mensaje' : 'mensajes'}`);
+  $('letterInbox').innerHTML = letters.length ? letters.map(letter => `<article class="received-letter"><span>✦ DE ${escapeHtml(letter.fromName || 'Un compañero')}</span><p>${escapeHtml(letter.text)}</p><small>${escapeHtml(letter.createdAt ? new Intl.DateTimeFormat('es-GT', { timeZone: 'America/Guatemala', dateStyle: 'medium' }).format(new Date(letter.createdAt)) : '')}</small></article>`).join('') : '<p class="letter-empty">Aún no te han dejado cartas.</p>';
+}
+function renderComposer(record) {
+  let host = $('letterComposer');
+  if (!host) {
+    host = document.createElement('form');
+    host.id = 'letterComposer';
+    host.className = 'letter-composer';
+    host.innerHTML = '<h3>Déjale una carta 💌</h3><label for="letterText">Tu mensaje</label><textarea id="letterText" maxlength="500" rows="3" placeholder="Escribe algo bonito para esta persona..."></textarea><button type="submit" id="sendLetterButton">Dejar mi carta ✦</button><p id="letterStatus" role="status"></p>';
+    $('modalFeedback').closest('.feedback-timeline').before(host);
+    host.addEventListener('submit', sendLetter);
+  }
+  host.hidden = !myId || record.id === myId;
+  $('letterText').value = '';
+  $('letterStatus').textContent = '';
+}
+async function sendLetter(event) {
+  event.preventDefault();
+  const text = $('letterText').value.trim();
+  if (!text) { $('letterStatus').textContent = 'Escribe un mensaje primero.'; return; }
+  const recipient = records.find(item => item.id === openRecordId);
+  const sender = getMyRecord();
+  if (!recipient || !sender || recipient.id === myId) return;
+  const button = $('sendLetterButton');
+  button.disabled = true;
+  $('letterStatus').textContent = 'Guardando tu carta...';
+  try {
+    await updateDoc(doc(db, 'participants', recipient.id), { messages: arrayUnion({ id: crypto.randomUUID(), fromId: myId, fromName: fullName(sender), toId: recipient.id, toName: fullName(recipient), text, createdAt: new Date().toISOString() }) });
+    $('letterText').value = '';
+    $('letterStatus').textContent = '¡Tu carta quedó en su sobre!';
+  } catch { $('letterStatus').textContent = 'No se pudo guardar. Inténtalo de nuevo.'; }
+  finally { button.disabled = false; }
+}
 function openEnvelope(record, trigger) {
   clearTimeout(openingTimer);
   modalReturnFocus = trigger;
@@ -208,6 +247,7 @@ function openEnvelope(record, trigger) {
   $('modalFinalGift').textContent = record.finalGift || 'No dejó una idea todavía.';
   $('modalDailyLikes').textContent = record.dailyLikes || 'No dejó pistas todavía.';
   renderModalFeedback(record);
+  renderComposer(record);
   $('modalFeedback').hidden = true;
   $('timelineToggle').setAttribute('aria-expanded', 'false');
   const backdrop = $('modalBackdrop');
@@ -429,6 +469,9 @@ $('finishOptions').addEventListener('click', event => { const button = event.tar
 $('charmOptions').addEventListener('click', event => { const button = event.target.closest('[data-charm]'); if (button) { style.charm = button.dataset.charm; renderChoices(); } });
 $('motionOptions').addEventListener('click', event => { const button = event.target.closest('[data-motion]'); if (button) { style.motion = button.dataset.motion; renderChoices(); } });
 $('accessButton').addEventListener('click', openAccessDialog);
+$('inboxButton').addEventListener('click', () => { renderInbox(); $('letterBackdrop').hidden = false; document.body.style.overflow = 'hidden'; $('letterDialog').focus(); });
+$('letterClose').addEventListener('click', () => { $('letterBackdrop').hidden = true; document.body.style.overflow = ''; $('inboxButton').focus(); });
+$('letterBackdrop').addEventListener('click', event => { if (event.target === $('letterBackdrop')) $('letterClose').click(); });
 $('accessCloseButton').addEventListener('click', () => closeAccessDialog());
 $('accessBackdrop').addEventListener('click', event => { if (event.target === $('accessBackdrop')) closeAccessDialog(); });
 $('accessCodeInput').addEventListener('input', event => { event.target.value = event.target.value.replace(/\D/g, '').slice(0, 6); });
@@ -488,10 +531,23 @@ $('timelineToggle').addEventListener('click', () => {
 });
 $('modalBackdrop').addEventListener('click', event => { if (event.target === $('modalBackdrop')) closeEnvelope(); });
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !$('accessBackdrop').hidden) closeAccessDialog();
+  if (event.key === 'Escape' && !$('letterBackdrop').hidden) $('letterClose').click();
+  else if (event.key === 'Escape' && !$('accessBackdrop').hidden) closeAccessDialog();
   else if (event.key === 'Escape' && weekPanelOpen) closeWeekPanel();
   else if (event.key === 'Escape' && !$('modalBackdrop').hidden) closeEnvelope();
 });
 let observedDate = todayInGuatemala();
 setInterval(() => { const current = todayInGuatemala(); if (current !== observedDate) { observedDate = current; renderWeekPanel(); } }, 60_000);
+function renderCountdown() {
+  const remaining = Date.parse('2026-12-11T06:00:00Z') - Date.now();
+  if (remaining <= 0) { $('countdown').textContent = todayInGuatemala() === '2026-12-11' ? '🎁 Hoy es el regalo final' : '🎁 Nuestra semana terminó'; return; }
+  const seconds = Math.floor(remaining / 1000);
+  const daysLeft = Math.floor(seconds / 86400);
+  const hours = String(Math.floor(seconds % 86400 / 3600)).padStart(2, '0');
+  const minutes = String(Math.floor(seconds % 3600 / 60)).padStart(2, '0');
+  const secs = String(seconds % 60).padStart(2, '0');
+  $('countdown').innerHTML = `<span>🎁 VIERNES FINAL EN</span><strong>${daysLeft}<small>d</small> ${hours}<small>h</small> ${minutes}<small>m</small> ${secs}<small>s</small></strong>`;
+}
+renderCountdown();
+setInterval(renderCountdown, 1000);
 initialize();

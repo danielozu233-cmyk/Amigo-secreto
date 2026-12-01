@@ -293,3 +293,25 @@ html{scrollbar-gutter:stable}
 @media(max-width:560px){.access-dialog{padding:40px 22px 30px}.access-dialog input{font-size:28px}.access-code{letter-spacing:.14em}}
 @media(prefers-reduced-motion:reduce){.access-backdrop,.access-dialog,.access-icon,.access-spark{animation:none!important}}
 
+.inbox-button{position:relative;color:#ffdfb9}.inbox-button span{display:inline-grid;place-items:center;min-width:23px;height:23px;padding:0 5px;margin-left:2px;border-radius:50%;background:#f28ca8;color:#261436;font-size:12px;text-decoration:none;animation:inboxPulse 3s ease-in-out infinite}
+@keyframes inboxPulse{50%{box-shadow:0 0 0 6px #f28ca82d}}
+.countdown{display:inline-flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 19px;border:1px solid #f4c6d459;border-radius:14px;background:#ffffff12;box-shadow:0 9px 30px #0e061d30;backdrop-filter:blur(12px);color:#ffe6d5;animation:countdownIn .8s both}
+.countdown>span{font-size:11px;letter-spacing:.17em;font-weight:800}.countdown strong{font-size:25px;font-variant-numeric:tabular-nums;letter-spacing:.03em}.countdown small{font-size:12px;color:#f2bbc9;margin-right:5px}
+@keyframes countdownIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+.letter-composer{padding:17px!important;margin:10px 0 18px;border:1px dashed #e8bfb8;border-radius:14px;background:#fff2e9;position:relative;z-index:2}
+.letter-composer h3{font-family:Fraunces,Georgia,serif!important;text-transform:none!important;letter-spacing:-.03em!important;font-size:23px!important;color:#5b3855!important;margin:0 0 12px!important}
+.letter-composer label{display:block;font-size:11px;font-weight:800;letter-spacing:.12em;color:#a65b76;margin-bottom:7px}
+.letter-composer textarea{width:100%;min-height:80px;resize:vertical;border:1px solid #e8c9bd;border-radius:9px;padding:12px;background:#fffdfa;font:inherit;color:#382540;outline:none}
+.letter-composer textarea:focus{border-color:#d97994;box-shadow:0 0 0 3px #e79bac40}
+.letter-composer button{border:0;border-radius:9px;padding:11px 16px;margin-top:10px;background:#e77684;color:#fff;font-weight:800;box-shadow:0 4px 0 #b35170;transition:transform .2s}
+.letter-composer button:hover{transform:translateY(-3px)}.letter-composer button:disabled{opacity:.6}
+.letter-composer p{margin:9px 0 0;font-size:12px;color:#a45870;min-height:16px}
+.letter-backdrop{position:fixed;inset:0;z-index:35;display:grid;place-items:center;padding:20px;background:#180b2cdd;backdrop-filter:blur(13px);animation:fadeIn .3s}
+.letter-dialog{position:relative;width:min(520px,100%);max-height:calc(100dvh - 40px);overflow-y:auto;border:7px solid #f7d9cd;border-radius:22px;background:#fffaf1;padding:29px 31px 34px;box-shadow:0 32px 85px #0803119c;outline:none;animation:openedModal .5s both}
+.letter-close{position:absolute;top:13px;right:13px;width:35px;height:35px;border:0;border-radius:50%;background:#f8dfe1;color:#8c526e;font-size:25px}
+.letter-art{text-align:center;font-size:48px;animation:accessIconFloat 3s ease-in-out infinite}.letter-dialog h2{text-align:center;font-family:Fraunces,Georgia,serif;font-size:37px;margin:6px 0 23px;color:#422a4b}
+.received-letter{padding:18px 20px;margin-top:12px;border:1px solid #ead4c9;border-radius:13px;background:linear-gradient(145deg,#fff,#fff0e9);box-shadow:0 7px 18px #5c304515;animation:timelineIn .45s both}
+.received-letter span{display:block;font-size:11px;letter-spacing:.12em;font-weight:800;color:#b75f7d}.received-letter p{font-size:16px;line-height:1.55;color:#3d2a42;white-space:pre-wrap;overflow-wrap:anywhere;margin:9px 0}.received-letter small{color:#9c8088}.letter-empty{text-align:center;padding:34px 0;color:#8f7180}
+@media(max-width:560px){.countdown{gap:5px;padding:11px 13px}.countdown strong{font-size:20px}.countdown>span{font-size:10px}.letter-dialog{padding:25px 18px}.header-right{gap:11px}.header-link{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.inbox-button span,.countdown,.letter-backdrop,.letter-dialog,.letter-art,.received-letter{animation:none!important}}
+
