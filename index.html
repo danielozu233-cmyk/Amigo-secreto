@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=11">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=13">
+  <link rel="stylesheet" href="./styles.css?v=14">
 </head>
 <body>
   <div class="arrival-overlay" id="arrivalOverlay" role="status" aria-live="polite" aria-label="Buscando los regalos de tus compañeros">
@@ -105,15 +105,16 @@
       <button class="finale-close" id="finaleClose" type="button" aria-label="Cerrar Gran final">×</button>
       <div class="finale-hero"><div class="finale-orbit" aria-hidden="true"></div><div class="finale-emblem" id="finaleEmblem" aria-hidden="true"><span>🎁</span><i>✦</i><b>✧</b></div><span class="finale-kicker" id="finaleDate">VIERNES 11 DE DICIEMBRE</span><h2 id="finaleTitle">El gran <em>final.</em></h2><p id="finaleStatus"></p></div>
       <div class="finale-content">
-        <div id="receivedReveals" aria-live="polite"></div>
-        <section class="finale-section"><div class="finale-section-head"><span aria-hidden="true">✦</span><h3>Yo fui tu amigo secreto</h3></div>
+        <div id="receivedReveals" aria-live="polite"></div><section class="finale-section organizer-release" id="organizerRelease" hidden><div class="finale-section-head"><span aria-hidden="true">✦</span><h3>Iniciar la revelación</h3></div><p id="organizerHint"></p><button class="finale-primary" id="releaseFinale" type="button" disabled>Disponible el viernes 11</button><p class="finale-status" id="organizerStatus" role="status"></p></section>
+        <section class="finale-section"><div class="finale-section-head"><span aria-hidden="true">✦</span><h3>Mi dedicatoria final</h3></div>
           <p id="revealSent" class="reveal-sent-note" hidden></p>
-          <form id="revealForm"><label for="revealRecipient">¿A quién le regalaste?</label><div class="select-shell"><select id="revealRecipient" required><option value="">Elige su sobre</option></select><span aria-hidden="true">⌄</span></div><label for="finalDedication">Tu dedicatoria final</label><textarea id="finalDedication" rows="3" maxlength="500" placeholder="Unas palabras para cerrar esta semana…" required></textarea><p class="reveal-hint">Al revelar, esa persona verá tu nombre y esta dedicatoria. Elige bien: la revelación se guarda una sola vez.</p><button class="finale-primary" id="publishReveal" type="submit" disabled>Disponible el viernes 11</button></form><p class="finale-status" id="revealStatus" role="status"></p>
+          <form id="revealForm"><label for="revealRecipient">¿A quién le regalaste?</label><div class="select-shell"><select id="revealRecipient" required><option value="">Elige su sobre</option></select><span aria-hidden="true">⌄</span></div><label for="finalDedication">Tu dedicatoria final</label><textarea id="finalDedication" rows="3" maxlength="500" placeholder="Unas palabras para cerrar esta semana…" required></textarea><p class="reveal-hint">Puedes guardarla y cambiarla desde hoy. Tu nombre y estas palabras aparecerán cuando se active la revelación.</p><button class="finale-primary" id="publishReveal" type="submit">Guardar dedicatoria ✦</button></form><p class="finale-status" id="revealStatus" role="status"></p>
         </section>
-        <section class="finale-section memory-section"><div class="finale-section-head"><span aria-hidden="true">♡</span><h3>Mi recuerdo</h3></div><p class="memory-copy">Tu sobre, tus valoraciones y la dedicatoria que recibas, en una imagen para guardar.</p><div class="memory-actions"><button class="finale-secondary" id="memoryPreviewButton" type="button">Ver mi tarjeta</button><button class="finale-primary" id="memoryDownload" type="button" hidden>Descargar imagen ✦</button></div><p class="finale-status" id="memoryStatus" role="status"></p><div class="memory-preview" id="memoryPreview"></div></section>
+        <section class="finale-section memory-section"><div class="finale-section-head"><span aria-hidden="true">♡</span><h3>Mi recuerdo</h3></div><p class="memory-copy">Tu sobre y tus valoraciones en una imagen para guardar. La dedicatoria recibida aparecerá después de la revelación.</p><div class="memory-actions"><button class="finale-secondary" id="memoryPreviewButton" type="button">Ver mi tarjeta</button><button class="finale-primary" id="memoryDownload" type="button" hidden>Descargar imagen ✦</button></div><p class="finale-status" id="memoryStatus" role="status"></p><div class="memory-preview" id="memoryPreview"></div></section>
       </div>
     </section>
   </div>
+  <div id="finaleLaunch" class="finale-launch" hidden aria-hidden="true"><div>✦<span>🎁</span>✦</div></div>
   <div class="save-overlay" id="saveOverlay" hidden role="status" aria-live="polite"><div class="save-theatre" aria-hidden="true"><div class="save-aura"></div><span class="save-star save-star-one">✦</span><span class="save-star save-star-two">✧</span><span class="save-star save-star-three">✳</span><div class="save-paper">✧</div><div class="save-envelope" id="saveEnvelope"></div><div class="save-flash"></div></div><p class="save-caption" id="saveCaption">¡Sobre guardado!</p></div>
-  <script type="module" src="./app.js?v=13"></script>
+  <script type="module" src="./app.js?v=14"></script>
 </body></html>

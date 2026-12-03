@@ -1,13 +1,15 @@
 // Letters stay anonymous. Identity is displayed only in a voluntary final reveal.
 export const FINAL_DATE = '2026-12-11T00:00:00-06:00';
+export const ORGANIZER_CODE = '460206';
 export const isFinalDay = (now = Date.now()) => now >= Date.parse(FINAL_DATE);
+export const finaleReleased = records => Boolean(records.find(record => String(record.accessCode) === ORGANIZER_CODE)?.finaleReleasedAt);
 export const letterKey = letter => letter.id || `legacy:${letter.createdAt || ''}:${letter.fromId || ''}:${letter.text || ''}`;
 export function unreadLetters(record) {
   const read = new Set(record?.readLetterIds || []);
   return (record?.messages || []).filter(letter => !read.has(letterKey(letter)));
 }
 export function receivedReveals(records, myId, now = Date.now()) {
-  return myId && isFinalDay(now) ? records.filter(record => record.id !== myId && record.finalReveal?.toId === myId) : [];
+  return myId && isFinalDay(now) && finaleReleased(records) ? records.filter(record => record.id !== myId && record.finalReveal?.toId === myId) : [];
 }
 
 export function createExperience(api) {
@@ -21,11 +23,14 @@ export function createExperience(api) {
   let memorySignature = '';
   let renderingMemory = false;
   let returnFocus = null;
+  let releaseSeen = false;
+  let releasing = false;
 
   $('finaleButton').addEventListener('click', openFinale);
   $('finaleClose').addEventListener('click', closeFinale);
   $('finaleBackdrop').addEventListener('click', event => { if (event.target === $('finaleBackdrop')) closeFinale(); });
   $('revealForm').addEventListener('submit', publish);
+  $('releaseFinale').addEventListener('click', release);
   $('memoryPreviewButton').addEventListener('click', previewMemory);
   $('memoryDownload').addEventListener('click', downloadMemory);
   $('receivedReveals').addEventListener('click', event => {
@@ -116,6 +121,13 @@ export function createExperience(api) {
   }
   function refresh() {
     decorateGallery();
+    const nowReleased = isFinalDay() && finaleReleased(getRecords());
+    if (nowReleased && !releaseSeen && getMine() && !reduced.matches) {
+      const stage = $('finaleLaunch');
+      stage.hidden = false;
+      setTimeout(() => { stage.hidden = true; }, 2100);
+    }
+    releaseSeen = nowReleased;
     const incoming = receivedReveals(getRecords(), getMine()?.id);
     $('finaleButton').classList.toggle('has-reveal', incoming.length > 0);
     if (!$('finaleBackdrop').hidden) refreshFinale();
@@ -123,9 +135,14 @@ export function createExperience(api) {
   function refreshFinale() {
     const mine = getMine();
     if (!mine) return;
-    const unlocked = isFinalDay();
+    const unlocked = isFinalDay() && finaleReleased(getRecords());
     $('finaleDate').textContent = unlocked ? 'EL GRAN FINAL YA ESTÁ AQUÍ' : 'VIERNES 11 DE DICIEMBRE';
-    $('finaleStatus').textContent = unlocked ? 'Ya puedes revelar tu identidad a la persona a quien le regalaste.' : 'La revelación se abre el viernes. Mientras tanto, puedes preparar tu dedicatoria.';
+    $('finaleStatus').textContent = unlocked ? '¡Ya puedes descubrir a tu amigo secreto!' : 'Prepara tu dedicatoria ahora. La sorpresa se abrirá cuando el organizador pulse Revelar el viernes.';
+    const organizer = String(mine.accessCode) === ORGANIZER_CODE;
+    $('organizerRelease').hidden = !organizer;
+    $('releaseFinale').disabled = !organizer || !isFinalDay() || unlocked || releasing;
+    $('releaseFinale').textContent = unlocked ? 'Revelación activada ✦' : releasing ? 'Abriendo la sorpresa…' : isFinalDay() ? 'Revelar para todos ✦' : 'Disponible el viernes 11';
+    $('organizerHint').textContent = unlocked ? 'La sorpresa ya está disponible para todos.' : isFinalDay() ? 'Pulsa cuando estén entregando el regalo final.' : 'El botón se activará el viernes 11 de diciembre.';
     const people = getRecords().filter(record => record.id !== mine.id);
     const select = $('revealRecipient');
     const selected = select.value;
@@ -134,14 +151,19 @@ export function createExperience(api) {
       select.innerHTML = '<option value="">Elige su sobre</option>' + people.map(record => `<option value="${escapeHtml(record.id)}">${escapeHtml(fullName(record))}</option>`).join('');
       select.value = selected; select.dataset.options = optionSignature;
     }
-    $('revealForm').hidden = Boolean(mine.finalReveal);
+    $('revealForm').hidden = unlocked;
     $('revealSent').hidden = !mine.finalReveal;
     if (mine.finalReveal) {
       const recipient = people.find(record => record.id === mine.finalReveal.toId);
-      $('revealSent').textContent = `✦ Tu revelación está guardada${recipient ? ` para ${fullName(recipient)}` : ''}.`;
+      $('revealSent').textContent = unlocked ? '✦ Tu dedicatoria ya es visible para esa persona.' : `✦ Dedicatoria guardada${recipient ? ` para ${fullName(recipient)}` : ''}. Puedes editarla hasta que se active la revelación.`;
+      if (select.dataset.draftFor !== mine.finalReveal.toId) {
+        select.value = mine.finalReveal.toId;
+        $('finalDedication').value = mine.finalReveal.dedication || '';
+        select.dataset.draftFor = mine.finalReveal.toId;
+      }
     }
-    $('publishReveal').disabled = !unlocked || publishing || people.length === 0;
-    $('publishReveal').textContent = publishing ? 'Guardando tu revelación…' : unlocked ? 'Revelar que fui yo ✦' : 'Disponible el viernes 11';
+    $('publishReveal').disabled = unlocked || publishing || people.length === 0;
+    $('publishReveal').textContent = publishing ? 'Guardando dedicatoria…' : mine.finalReveal ? 'Actualizar dedicatoria ✦' : 'Guardar dedicatoria ✦';
     const incoming = receivedReveals(getRecords(), mine.id);
     const signature = JSON.stringify(incoming.map(record => [record.id, record.finalReveal]));
     if (signature !== finalSignature) {
@@ -160,18 +182,25 @@ export function createExperience(api) {
   async function publish(event) {
     event.preventDefault();
     if (publishing) return;
-    if (!isFinalDay()) { $('revealStatus').textContent = 'Disponible desde el viernes 11 de diciembre.'; return; }
+    if (isFinalDay() && finaleReleased(getRecords())) { $('revealStatus').textContent = 'La revelación ya comenzó.'; return; }
     const toId = $('revealRecipient').value;
     const dedication = $('finalDedication').value.trim();
     if (!toId) { $('revealStatus').textContent = 'Elige a la persona a quien le regalaste.'; $('revealRecipient').focus(); return; }
     if (!dedication) { $('revealStatus').textContent = 'Escribe una dedicatoria para acompañar la sorpresa.'; $('finalDedication').focus(); return; }
-    publishing = true; refreshFinale(); $('revealStatus').textContent = 'Guardando la sorpresa…';
+    publishing = true; refreshFinale(); $('revealStatus').textContent = 'Guardando dedicatoria…';
     try {
       await api.publishReveal(toId, dedication);
-      $('revealStatus').textContent = '¡Listo! Esa persona ya puede descubrir que fuiste tú.';
+      $('revealStatus').textContent = '¡Guardada! Aparecerá cuando el organizador active la revelación.';
       $('finaleEmblem').classList.remove('reveal-sent'); void $('finaleEmblem').offsetWidth; $('finaleEmblem').classList.add('reveal-sent');
-    } catch (error) { $('revealStatus').textContent = error?.message?.startsWith('Tu revelación') ? error.message : 'No se pudo guardar la revelación. Revisa tu conexión y vuelve a intentar.'; }
+    } catch (error) { $('revealStatus').textContent = error?.message?.includes('revelación ya comenzó') ? error.message : 'No se pudo guardar la dedicatoria. Revisa tu conexión y vuelve a intentar.'; }
     finally { publishing = false; refreshFinale(); }
+  }
+  async function release() {
+    if (releasing || !isFinalDay() || finaleReleased(getRecords()) || String(getMine()?.accessCode) !== ORGANIZER_CODE) return;
+    releasing = true; refreshFinale(); $('organizerStatus').textContent = 'Abriendo la sorpresa…';
+    try { await api.releaseFinale(); $('organizerStatus').textContent = '¡Revelación activada para todos!'; }
+    catch (error) { $('organizerStatus').textContent = error?.message || 'No se pudo activar. Revisa tu conexión e inténtalo de nuevo.'; }
+    finally { releasing = false; refreshFinale(); }
   }
 
   async function previewMemory() {

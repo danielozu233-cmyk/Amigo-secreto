@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
 import { getAnalytics, isSupported as analyticsSupported } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-analytics.js';
 import { getFirestore, collection, doc, getDoc, getDocs, query, where, onSnapshot, setDoc, updateDoc, arrayUnion, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
-import { createExperience, unreadLetters } from './experience.js?v=13';
+import { createExperience, unreadLetters } from './experience.js?v=14';
 
 // Configuración proporcionada para esta actividad. Firestore usa la colección "participants".
 const firebaseConfig = {
@@ -89,19 +89,34 @@ let activeDay = 'monday';
 let selectedRating = 0;
 let weekPanelOpen = false;
 const feedbackDrafts = {};
+const organizerCode = '460206';
 const experience = createExperience({ $, getMine: getMyRecord, getRecords: () => records, fullName, escapeHtml, envelopeMarkup, colors, days, ratings,
   markRead: ids => updateDoc(doc(db, 'participants', myId), { readLetterIds: arrayUnion(...ids) }),
   publishReveal: async (toId, dedication) => {
     const senderId = myId;
     await runTransaction(db, async transaction => {
-      if (!dayIsUnlocked(days[4])) throw new Error('La revelación abre el viernes 11 de diciembre.');
       const senderRef = doc(db, 'participants', senderId);
       const recipientRef = doc(db, 'participants', toId);
+      const organizer = records.find(item => String(item.accessCode) === organizerCode);
+      const organizerRef = organizer ? doc(db, 'participants', organizer.id) : null;
       const sender = await transaction.get(senderRef);
       const recipient = await transaction.get(recipientRef);
+      const organizerSaved = organizerRef ? await transaction.get(organizerRef) : null;
       if (!sender.exists() || !recipient.exists() || senderId === toId) throw new Error('Elige el sobre de la persona a quien le regalaste.');
-      if (sender.data().finalReveal) throw new Error('Tu revelación ya está guardada.');
+      if (organizerSaved?.data()?.finaleReleasedAt) throw new Error('La revelación ya comenzó; no se puede cambiar la dedicatoria.');
       transaction.update(senderRef, { finalReveal: { toId, fromName: fullName(sender.data()), dedication, createdAt: new Date().toISOString() } });
+    });
+  },
+  releaseFinale: async () => {
+    if (!dayIsUnlocked(days[4])) throw new Error('La revelación se habilita el viernes 11 de diciembre.');
+    const organizer = records.find(item => String(item.accessCode) === organizerCode);
+    if (!organizer || organizer.id !== myId) throw new Error('Este control corresponde al sobre organizador.');
+    await runTransaction(db, async transaction => {
+      const reference = doc(db, 'participants', myId);
+      const saved = await transaction.get(reference);
+      if (!saved.exists() || String(saved.data().accessCode) !== organizerCode) throw new Error('No encontramos el sobre organizador.');
+      if (saved.data().finaleReleasedAt) return;
+      transaction.update(reference, { finaleReleasedAt: serverTimestamp() });
     });
   }
 });
