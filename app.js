@@ -1,7 +1,7 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js';
 import { getAnalytics, isSupported as analyticsSupported } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-analytics.js';
 import { getFirestore, collection, doc, getDoc, getDocs, query, where, onSnapshot, setDoc, updateDoc, arrayUnion, serverTimestamp, runTransaction } from 'https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js';
-import { createExperience, unreadLetters } from './experience.js?v=14';
+import { createExperience, unreadLetters } from './experience.js?v=15';
 
 // Configuración proporcionada para esta actividad. Firestore usa la colección "participants".
 const firebaseConfig = {
@@ -85,6 +85,8 @@ let unsubscribe = null;
 let modalReturnFocus = null;
 let openRecordId = null;
 let openingTimer = null;
+let publicNotesRecordId = null;
+let publicNotesReturnFocus = null;
 let activeDay = 'monday';
 let selectedRating = 0;
 let weekPanelOpen = false;
@@ -163,7 +165,7 @@ function syncWeekPanelVisibility() {
   $('weekToggleButton').setAttribute('aria-expanded', String(open));
   $('weekToggleButton').classList.toggle('active', open);
   $('weekBackdrop').hidden = !open;
-  document.body.style.overflow = open || !$('modalBackdrop').hidden || !$('accessBackdrop').hidden || !$('letterBackdrop').hidden || !$('finaleBackdrop').hidden ? 'hidden' : '';
+  document.body.style.overflow = open || !$('modalBackdrop').hidden || !$('accessBackdrop').hidden || !$('letterBackdrop').hidden || !$('publicNotesBackdrop').hidden || !$('finaleBackdrop').hidden ? 'hidden' : '';
 }
 function closeWeekPanel() {
   if (!weekPanelOpen) return;
@@ -178,7 +180,7 @@ function showView(name) {
   $('editButton').hidden = !myId || name === 'registration';
   $('inboxButton').hidden = !myId || name !== 'gallery';
   $('finaleButton').hidden = !myId || name !== 'gallery';
-  $('accessButton').innerHTML = myId ? 'Mi código <span aria-hidden="true">⌗</span>' : 'Ingresar con código <span aria-hidden="true">⌗</span>';
+  $('accessButton').querySelector('.nav-label').textContent = myId ? 'Mi código' : 'Ingresar con código';
   syncWeekPanelVisibility();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -202,6 +204,7 @@ function listenForEnvelopes() {
     renderGallery();
     renderWeekPanel();
     experience.refresh();
+    if (publicNotesRecordId) renderPublicNotes();
     if (openRecordId && !$('modalBackdrop').hidden) {
       const current = records.find(item => item.id === openRecordId);
       if (current) renderModalFeedback(current);
@@ -218,17 +221,54 @@ function renderGallery() {
   const grid = $('envelopeGrid');
   grid.replaceChildren();
   records.forEach((record, index) => {
+    const tile = document.createElement('div');
+    tile.className = 'envelope-tile';
+    tile.style.animationDelay = `${Math.min(index * 55, 440)}ms`;
     const card = document.createElement('button');
     card.type = 'button';
     card.dataset.recordId = record.id;
     card.className = 'envelope-card';
-    card.style.animationDelay = `${Math.min(index * 55, 440)}ms`;
+    card.style.animationDelay = '0ms';
     card.setAttribute('aria-label', `Abrir sobre de ${fullName(record)}`);
     card.innerHTML = `<div class="card-envelope-wrap">${envelopeMarkup(record)}</div><div class="card-footer"><span>ABRIR SOBRE</span><span aria-hidden="true">✦</span></div>${dayStamps(record)}`;
     card.addEventListener('click', () => openEnvelope(record, card));
-    grid.append(card);
+    tile.append(card);
+    const noteCount = Array.isArray(record.messages) ? record.messages.length : 0;
+    if (noteCount) {
+      const notesButton = document.createElement('button');
+      notesButton.type = 'button';
+      notesButton.className = 'notes-peek-button';
+      notesButton.setAttribute('aria-label', `Leer ${noteCount} ${noteCount === 1 ? 'nota' : 'notas'} de este sobre`);
+      notesButton.innerHTML = `<span class="notes-peek-icon" aria-hidden="true">✉</span><span>Ver notas</span><span class="notes-peek-count">${noteCount}</span>`;
+      notesButton.addEventListener('click', () => openPublicNotes(record.id, notesButton));
+      tile.append(notesButton);
+    }
+    grid.append(tile);
   });
   experience.decorateGallery();
+}
+function renderPublicNotes() {
+  const record = records.find(item => item.id === publicNotesRecordId);
+  if (!record) { closePublicNotes(); return; }
+  const letters = [...(Array.isArray(record.messages) ? record.messages : [])].sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+  $('publicNotesCount').textContent = `${letters.length} ${letters.length === 1 ? 'nota' : 'notas'}`;
+  $('publicNotesList').innerHTML = letters.length ? letters.map((letter, index) => `<article class="public-note" style="--note-order:${Math.min(index, 8)}"><span class="public-note-mark" aria-hidden="true">✦</span><p>${escapeHtml(letter.text)}</p><time>${escapeHtml(letter.createdAt && Number.isFinite(Date.parse(letter.createdAt)) ? new Intl.DateTimeFormat('es-GT', { timeZone: 'America/Guatemala', dateStyle: 'medium' }).format(new Date(letter.createdAt)) : '')}</time></article>`).join('') : '<p class="letter-empty">Todavía no hay notas en este sobre.</p>';
+}
+function openPublicNotes(recordId, trigger) {
+  publicNotesRecordId = recordId;
+  publicNotesReturnFocus = trigger;
+  renderPublicNotes();
+  $('publicNotesBackdrop').hidden = false;
+  document.body.style.overflow = 'hidden';
+  $('publicNotesDialog').focus();
+}
+function closePublicNotes() {
+  if ($('publicNotesBackdrop').hidden) return;
+  $('publicNotesBackdrop').hidden = true;
+  publicNotesRecordId = null;
+  document.body.style.overflow = '';
+  if (publicNotesReturnFocus?.isConnected) publicNotesReturnFocus.focus();
+  else $('envelopeGrid').querySelector('.notes-peek-button')?.focus();
 }
 function renderModalFeedback(record) {
   $('modalFeedback').innerHTML = days.map(day => {
@@ -512,6 +552,8 @@ $('accessButton').addEventListener('click', openAccessDialog);
 $('inboxButton').addEventListener('click', () => { renderInbox(); $('letterBackdrop').hidden = false; document.body.style.overflow = 'hidden'; $('letterDialog').focus(); experience.readInbox(); });
 $('letterClose').addEventListener('click', () => { $('letterBackdrop').hidden = true; document.body.style.overflow = ''; $('inboxButton').focus(); });
 $('letterBackdrop').addEventListener('click', event => { if (event.target === $('letterBackdrop')) $('letterClose').click(); });
+$('publicNotesClose').addEventListener('click', closePublicNotes);
+$('publicNotesBackdrop').addEventListener('click', event => { if (event.target === $('publicNotesBackdrop')) closePublicNotes(); });
 $('accessCloseButton').addEventListener('click', () => closeAccessDialog());
 $('accessBackdrop').addEventListener('click', event => { if (event.target === $('accessBackdrop')) closeAccessDialog(); });
 $('accessCodeInput').addEventListener('input', event => { event.target.value = event.target.value.replace(/\D/g, '').slice(0, 6); });
@@ -571,7 +613,8 @@ $('timelineToggle').addEventListener('click', () => {
 });
 $('modalBackdrop').addEventListener('click', event => { if (event.target === $('modalBackdrop')) closeEnvelope(); });
 document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && !$('letterBackdrop').hidden) $('letterClose').click();
+  if (event.key === 'Escape' && !$('publicNotesBackdrop').hidden) closePublicNotes();
+  else if (event.key === 'Escape' && !$('letterBackdrop').hidden) $('letterClose').click();
   else if (event.key === 'Escape' && !$('accessBackdrop').hidden) closeAccessDialog();
   else if (event.key === 'Escape' && weekPanelOpen) closeWeekPanel();
   else if (event.key === 'Escape' && !$('modalBackdrop').hidden) closeEnvelope();

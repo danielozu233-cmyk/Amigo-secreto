@@ -7,7 +7,7 @@
   <link rel="icon" type="image/svg+xml" href="./favicon.svg?v=11">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./styles.css?v=14">
+  <link rel="stylesheet" href="./styles.css?v=15">
 </head>
 <body>
   <div class="arrival-overlay" id="arrivalOverlay" role="status" aria-live="polite" aria-label="Buscando los regalos de tus compañeros">
@@ -35,7 +35,7 @@
   </script>
   <div class="ambient ambient-one" aria-hidden="true"></div><div class="ambient ambient-two" aria-hidden="true"></div>
   <div class="spark-field" aria-hidden="true"><span>✦</span><span>✳</span><span>✦</span><span>✧</span><span>✳</span><span>✦</span></div>
-  <header class="site-header"><button class="brand" id="brandButton" type="button" aria-label="Inicio de Amigo Secreto"><span class="brand-mark">✉<i>✦</i></span><span><strong>Amigo Secreto</strong></span></button><div class="header-right"><button class="header-link inbox-button" type="button" id="inboxButton" hidden>💌 Mis cartas <span id="inboxCount">0</span></button><button class="header-link" type="button" id="accessButton" aria-haspopup="dialog">Ingresar con código <span aria-hidden="true">⌗</span></button><button class="header-link" type="button" id="weekToggleButton" aria-expanded="false" aria-controls="weekPanel" hidden>Mi semana <span aria-hidden="true">♡</span></button><button class="header-link finale-button" type="button" id="finaleButton" aria-haspopup="dialog" hidden>Gran final <span aria-hidden="true">✦</span></button><button class="header-link" type="button" id="editButton" hidden>Editar mi sobre <span aria-hidden="true">✎</span></button></div></header>
+  <header class="site-header"><button class="brand" id="brandButton" type="button" aria-label="Inicio de Amigo Secreto"><span class="brand-mark">✉<i>✦</i></span><span><strong>Amigo Secreto</strong></span></button><nav class="header-right" aria-label="Mi espacio"><button class="header-link inbox-button" type="button" id="inboxButton" hidden><span class="nav-icon" aria-hidden="true">💌</span><span class="nav-label">Mis cartas</span><span class="nav-count" id="inboxCount">0</span></button><button class="header-link" type="button" id="weekToggleButton" aria-expanded="false" aria-controls="weekPanel" hidden><span class="nav-icon" aria-hidden="true">♡</span><span class="nav-label">Mi semana</span></button><button class="header-link finale-button" type="button" id="finaleButton" aria-haspopup="dialog" hidden><span class="nav-icon" aria-hidden="true">✦</span><span class="nav-label">Gran final</span></button><button class="header-link" type="button" id="editButton" hidden><span class="nav-icon" aria-hidden="true">✎</span><span class="nav-label">Editar mi sobre</span></button><button class="header-link" type="button" id="accessButton" aria-haspopup="dialog"><span class="nav-icon" aria-hidden="true">⌗</span><span class="nav-label">Ingresar con código</span></button></nav></header>
   <main>
     <section class="registration view" id="registrationView" aria-labelledby="welcomeTitle">
       <div class="registration-copy">
@@ -115,6 +115,7 @@
     </section>
   </div>
   <div id="finaleLaunch" class="finale-launch" hidden aria-hidden="true"><div>✦<span>🎁</span>✦</div></div>
+  <div class="public-notes-backdrop" id="publicNotesBackdrop" hidden><section class="public-notes-dialog" id="publicNotesDialog" role="dialog" aria-modal="true" aria-labelledby="publicNotesTitle" tabindex="-1"><button class="public-notes-close" id="publicNotesClose" type="button" aria-label="Cerrar notas">×</button><div class="public-notes-art" aria-hidden="true"><span>✉</span><i>✦</i><b>♡</b></div><div class="public-notes-heading"><span>PEQUEÑOS MENSAJES</span><h2 id="publicNotesTitle">Notas para este sobre</h2><p><span id="publicNotesCount">0 notas</span> · anónimas</p></div><div class="public-notes-list" id="publicNotesList"></div></section></div>
   <div class="save-overlay" id="saveOverlay" hidden role="status" aria-live="polite"><div class="save-theatre" aria-hidden="true"><div class="save-aura"></div><span class="save-star save-star-one">✦</span><span class="save-star save-star-two">✧</span><span class="save-star save-star-three">✳</span><div class="save-paper">✧</div><div class="save-envelope" id="saveEnvelope"></div><div class="save-flash"></div></div><p class="save-caption" id="saveCaption">¡Sobre guardado!</p></div>
-  <script type="module" src="./app.js?v=14"></script>
+  <script type="module" src="./app.js?v=15"></script>
 </body></html>

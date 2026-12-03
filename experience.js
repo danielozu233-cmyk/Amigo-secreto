@@ -77,7 +77,7 @@ export function createExperience(api) {
   function decorateGallery() {
     const mine = getMine();
     const pending = unreadLetters(mine).length;
-    for (const card of $('envelopeGrid').children) {
+    for (const card of $('envelopeGrid').querySelectorAll('.envelope-card')) {
       const active = card.dataset.recordId === mine?.id && pending > 0;
       card.classList.toggle('has-mail', active);
       card.querySelector('.peek-letter')?.remove();
