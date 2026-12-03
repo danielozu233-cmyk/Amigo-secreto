@@ -293,7 +293,7 @@ html{scrollbar-gutter:stable}
 @media(max-width:560px){.access-dialog{padding:40px 22px 30px}.access-dialog input{font-size:28px}.access-code{letter-spacing:.14em}}
 @media(prefers-reduced-motion:reduce){.access-backdrop,.access-dialog,.access-icon,.access-spark{animation:none!important}}
 
-.inbox-button{position:relative;color:#ffdfb9}.inbox-button span{display:inline-grid;place-items:center;min-width:23px;height:23px;padding:0 5px;margin-left:2px;border-radius:50%;background:#f28ca8;color:#261436;font-size:12px;text-decoration:none;animation:inboxPulse 3s ease-in-out infinite}
+.inbox-button{position:relative;color:#ffdfb9}.inbox-button #inboxCount{display:inline-grid;place-items:center;min-width:23px;height:23px;padding:0 5px;margin-left:2px;border-radius:50%;background:#f28ca8;color:#261436;font-size:12px;text-decoration:none;animation:inboxPulse 3s ease-in-out infinite}
 @keyframes inboxPulse{50%{box-shadow:0 0 0 6px #f28ca82d}}
 .countdown{display:inline-flex;align-items:center;gap:16px;flex-wrap:wrap;padding:12px 19px;border:1px solid #f4c6d459;border-radius:14px;background:#ffffff12;box-shadow:0 9px 30px #0e061d30;backdrop-filter:blur(12px);color:#ffe6d5;animation:countdownIn .8s both}
 .countdown>span{font-size:11px;letter-spacing:.17em;font-weight:800}.countdown strong{font-size:25px;font-variant-numeric:tabular-nums;letter-spacing:.03em}.countdown small{font-size:12px;color:#f2bbc9;margin-right:5px}
@@ -336,7 +336,7 @@ html{scrollbar-gutter:stable}
 @keyframes mailTagIn{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:scale(1)}}
 .header-right{gap:12px;flex-wrap:wrap;justify-content:flex-end}.header-link{text-decoration:none;padding:9px 11px;border-radius:12px;transition:background .25s,transform .25s;white-space:nowrap}.header-link:hover{background:#ffffff12;transform:translateY(-2px)}
 .finale-button{color:#ffdfad;border:1px solid #f2bf7945;background:linear-gradient(130deg,#e0a86b15,#bc82d81a)}
-.finale-button.has-reveal{animation:finaleBeacon 3s ease-in-out infinite}.inbox-button:not(.has-new-mail) span{animation:none}.has-new-mail{background:#f49bbe15}
+.finale-button.has-reveal{animation:finaleBeacon 3s ease-in-out infinite}.inbox-button:not(.has-new-mail) #inboxCount{animation:none}.has-new-mail{background:#f49bbe15}
 @keyframes finaleBeacon{50%{box-shadow:0 0 23px #f4c48e35;border-color:#f2bf79a0}}
 .inbox-subtitle{text-align:center;color:#917181;font-size:14px;margin:-11px 0 22px}.received-letter{transform-origin:50% 0;animation:letterUnfold .65s cubic-bezier(.2,.7,.2,1) both;animation-delay:calc(var(--letter-order,0)*80ms);position:relative}.received-letter:after{content:'♡';position:absolute;right:14px;top:12px;color:#e3b9c7;font-size:23px}.received-letter>span{padding-right:25px}.received-letter p{line-height:1.7}.letter-dialog{scrollbar-width:thin;scrollbar-color:#d4a6b6 #fff6ee}
 @keyframes letterUnfold{from{opacity:0;transform:perspective(900px) rotateX(-18deg) translateY(20px)}to{opacity:1;transform:perspective(900px) rotateX(0) translateY(0)}}
